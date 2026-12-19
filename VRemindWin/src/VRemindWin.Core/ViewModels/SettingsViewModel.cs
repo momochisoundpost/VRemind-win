@@ -14,10 +14,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public const string TwitterUrl = "https://twitter.com/Y2Karyl";
     public const string GithubUrl = "https://github.com/momochisoundpost";
     public const string InstagramUrl = "https://www.instagram.com/bukancaitlyn";
+    public const string KickDocsUrl = "https://docs.kick.com";
 
     private readonly StreamMonitorCoordinator _coordinator;
     private readonly StartupRegistryService _startupRegistry;
     private readonly string _appExePath;
+    private readonly IKickCredentialStore _kickCredentialStore;
     private readonly SemaphoreSlim _flushLock = new(1, 1);
     private readonly object _stateSync = new();
 
@@ -31,15 +33,31 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private string? _backupStatusText;
     private string? _backupErrorMessage;
 
+    private string _kickClientIdInput = string.Empty;
+    private string _kickClientSecretInput = string.Empty;
+    private bool _isKickConfigured;
+    private bool _isTestingKick;
+    private string? _kickFeedbackText;
+    private bool _kickFeedbackIsError;
+
     public SettingsViewModel(
         StreamMonitorCoordinator coordinator,
         StartupRegistryService startupRegistry,
-        string appExePath)
+        string appExePath,
+        IKickCredentialStore? kickCredentialStore = null)
     {
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         _startupRegistry = startupRegistry ?? throw new ArgumentNullException(nameof(startupRegistry));
         _appExePath = appExePath ?? throw new ArgumentNullException(nameof(appExePath));
+        _kickCredentialStore = kickCredentialStore ?? new InMemoryKickCredentialStore();
         _desiredSettings = _coordinator.CurrentState.Settings;
+
+        var existingKick = _kickCredentialStore.Load();
+        if (existingKick is not null)
+        {
+            _isKickConfigured = true;
+            _kickClientIdInput = existingKick.ClientId;
+        }
 
         _coordinator.PropertyChanged += (_, e) =>
         {
@@ -215,6 +233,172 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     }
 
     public bool HasBackupError => !string.IsNullOrWhiteSpace(_backupErrorMessage);
+
+    public string KickClientIdInput
+    {
+        get => _kickClientIdInput;
+        set
+        {
+            var next = value ?? string.Empty;
+            if (_kickClientIdInput != next)
+            {
+                _kickClientIdInput = next;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(CanSaveKick));
+                RaisePropertyChanged(nameof(CanClearKick));
+            }
+        }
+    }
+
+    public string KickClientSecretInput
+    {
+        get => _kickClientSecretInput;
+        set
+        {
+            var next = value ?? string.Empty;
+            if (_kickClientSecretInput != next)
+            {
+                _kickClientSecretInput = next;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(CanClearKick));
+            }
+        }
+    }
+
+    public bool IsKickConfigured
+    {
+        get => _isKickConfigured;
+        private set
+        {
+            if (_isKickConfigured != value)
+            {
+                _isKickConfigured = value;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(KickStatusText));
+                RaisePropertyChanged(nameof(KickSecretPlaceholder));
+                RaisePropertyChanged(nameof(CanClearKick));
+            }
+        }
+    }
+
+    public string KickStatusText => IsKickConfigured ? "Configured" : "Keyless";
+
+    public string KickSecretPlaceholder => IsKickConfigured
+        ? "Saved — enter a new secret to update"
+        : "Client Secret";
+
+    public bool IsTestingKick
+    {
+        get => _isTestingKick;
+        private set
+        {
+            if (_isTestingKick != value)
+            {
+                _isTestingKick = value;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(CanSaveKick));
+            }
+        }
+    }
+
+    public bool CanSaveKick => !IsTestingKick && !string.IsNullOrWhiteSpace(_kickClientIdInput);
+
+    public bool CanClearKick => IsKickConfigured ||
+        !string.IsNullOrEmpty(_kickClientIdInput) ||
+        !string.IsNullOrEmpty(_kickClientSecretInput);
+
+    public string? KickFeedbackText
+    {
+        get => _kickFeedbackText;
+        private set
+        {
+            if (_kickFeedbackText != value)
+            {
+                _kickFeedbackText = value;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(HasKickFeedback));
+            }
+        }
+    }
+
+    public bool KickFeedbackIsError
+    {
+        get => _kickFeedbackIsError;
+        private set
+        {
+            if (_kickFeedbackIsError != value)
+            {
+                _kickFeedbackIsError = value;
+                RaisePropertyChanged();
+            }
+        }
+    }
+
+    public bool HasKickFeedback => !string.IsNullOrWhiteSpace(_kickFeedbackText);
+
+    public async Task SaveAndTestKickCredentialsAsync()
+    {
+        if (IsTestingKick)
+        {
+            return;
+        }
+
+        var trimmedId = (_kickClientIdInput ?? string.Empty).Trim();
+        var trimmedSecret = (_kickClientSecretInput ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmedSecret) && IsKickConfigured)
+        {
+            trimmedSecret = (_kickCredentialStore.Load()?.ClientSecret ?? string.Empty).Trim();
+        }
+
+        if (string.IsNullOrEmpty(trimmedId) || string.IsNullOrEmpty(trimmedSecret))
+        {
+            SetKickFeedback("Both Client ID and Client Secret are required.", isError: true);
+            return;
+        }
+
+        IsTestingKick = true;
+        try
+        {
+            var response = await _coordinator.TestKickCredentialsAsync(trimmedId, trimmedSecret);
+            if (string.Equals(response.Outcome, "ok", StringComparison.OrdinalIgnoreCase))
+            {
+                _kickCredentialStore.Save(new KickCredentials(trimmedId, trimmedSecret));
+                IsKickConfigured = true;
+                KickClientIdInput = trimmedId;
+                KickClientSecretInput = string.Empty;
+                SetKickFeedback("Connected to Kick OAuth API", isError: false);
+                _ = _coordinator.RefreshAllAsync();
+            }
+            else
+            {
+                SetKickFeedback(response.ErrorMessage ?? "Kick credential check failed.", isError: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            SetKickFeedback($"Couldn't run the Kick check: {ex.Message}", isError: true);
+        }
+        finally
+        {
+            IsTestingKick = false;
+        }
+    }
+
+    public void ClearKickCredentials()
+    {
+        _kickCredentialStore.Clear();
+        IsKickConfigured = false;
+        KickClientIdInput = string.Empty;
+        KickClientSecretInput = string.Empty;
+        SetKickFeedback(null, isError: false);
+        _ = _coordinator.RefreshAllAsync();
+    }
+
+    private void SetKickFeedback(string? message, bool isError)
+    {
+        KickFeedbackIsError = isError;
+        KickFeedbackText = message;
+    }
 
     public static string GetDefaultBackupFileName(DateTimeOffset? now = null)
     {
@@ -412,6 +596,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         }
 
         _startupRegistry.SetLaunchAtLogin(false, _appExePath);
+        _kickCredentialStore.Clear();
+        IsKickConfigured = false;
+        KickClientIdInput = string.Empty;
+        KickClientSecretInput = string.Empty;
+        SetKickFeedback(null, isError: false);
         BackupStatusText = null;
         BackupErrorMessage = null;
         RaiseAllChanged();
