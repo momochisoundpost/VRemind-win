@@ -242,6 +242,9 @@ public sealed class StreamMonitorCoordinator : INotifyPropertyChanged, IDisposab
     public Task<CliCommandResponse> ValidateBackupAsync(string filePath, CancellationToken ct = default)
         => _bridge.ValidateBackupAsync(filePath, ct);
 
+    public Task<CliCommandResponse> TestKickCredentialsAsync(string clientId, string clientSecret, CancellationToken ct = default)
+        => _bridge.TestKickCredentialsAsync(clientId, clientSecret, ct);
+
     public async Task<CliCommandResponse> RestoreBackupAsync(string filePath, CancellationToken ct = default)
     {
         Interlocked.Increment(ref _statusEpoch);

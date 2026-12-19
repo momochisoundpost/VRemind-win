@@ -14,9 +14,10 @@ public sealed class CoreCliBridge : ICoreCliBridge
 
     private readonly string _cliExePath;
     private readonly string? _dataDir;
+    private readonly IKickCredentialStore? _kickCredentialStore;
     private readonly SemaphoreSlim _orderWriteLock = new(1, 1);
 
-    public CoreCliBridge(string cliExePath, string? dataDir = null)
+    public CoreCliBridge(string cliExePath, string? dataDir = null, IKickCredentialStore? kickCredentialStore = null)
     {
         if (string.IsNullOrWhiteSpace(cliExePath))
         {
@@ -25,6 +26,7 @@ public sealed class CoreCliBridge : ICoreCliBridge
 
         _cliExePath = cliExePath;
         _dataDir = dataDir;
+        _kickCredentialStore = kickCredentialStore;
     }
 
     public Task<CliCommandResponse> GetStateAsync(CancellationToken ct = default)
@@ -97,6 +99,12 @@ public sealed class CoreCliBridge : ICoreCliBridge
         return ExecuteAsync(args, ct);
     }
 
+    public Task<CliCommandResponse> TestKickCredentialsAsync(
+        string clientId,
+        string clientSecret,
+        CancellationToken ct = default)
+        => ExecuteAsync(["test-kick-credentials"], ct, new KickCredentials(clientId, clientSecret));
+
     public async Task ReorderChannelsAsync(IReadOnlyList<string> orderedSectionIds, CancellationToken ct = default)
     {
         string targetDataDir = ChannelOrderPolicy.ResolveDefaultDataDirectory(_dataDir);
@@ -113,12 +121,18 @@ public sealed class CoreCliBridge : ICoreCliBridge
         }
     }
 
-    private async Task<CliCommandResponse> ExecuteAsync(IEnumerable<string> arguments, CancellationToken ct)
+    private async Task<CliCommandResponse> ExecuteAsync(
+        IEnumerable<string> arguments,
+        CancellationToken ct,
+        KickCredentials? explicitKick = null)
     {
         if (!File.Exists(_cliExePath))
         {
             throw new FileNotFoundException($"Missing VRemindCore CLI binary at '{_cliExePath}'.", _cliExePath);
         }
+
+        var argList = arguments as IReadOnlyList<string> ?? arguments.ToList();
+        var command = argList.Count > 0 ? argList[0] : string.Empty;
 
         var psi = new ProcessStartInfo
         {
@@ -132,7 +146,11 @@ public sealed class CoreCliBridge : ICoreCliBridge
             StandardErrorEncoding = Encoding.UTF8
         };
 
-        foreach (var arg in arguments)
+        KickCliEnvironment.Apply(
+            psi.Environment,
+            KickCliEnvironment.ForCommand(command, _kickCredentialStore, explicitKick));
+
+        foreach (var arg in argList)
         {
             psi.ArgumentList.Add(arg);
         }

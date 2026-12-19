@@ -26,6 +26,7 @@ internal sealed class StubCoreCliBridge : ICoreCliBridge
     public Func<string, CancellationToken, Task<CliCommandResponse>>? OnValidateBackup { get; set; }
     public Func<string, CancellationToken, Task<CliCommandResponse>>? OnRestoreBackup { get; set; }
     public Func<bool, CancellationToken, Task<CliCommandResponse>>? OnCheckForUpdates { get; set; }
+    public Func<string, string, CancellationToken, Task<CliCommandResponse>>? OnTestKickCredentials { get; set; }
     public Func<IReadOnlyList<string>, CancellationToken, Task>? OnReorderChannels { get; set; }
 
     public int RefreshCallCount { get; private set; }
@@ -121,6 +122,13 @@ internal sealed class StubCoreCliBridge : ICoreCliBridge
         return OnCheckForUpdates is not null
             ? OnCheckForUpdates(manual, ct)
             : Task.FromResult(TestResponses.MakeOkResponse());
+    }
+
+    public Task<CliCommandResponse> TestKickCredentialsAsync(string clientId, string clientSecret, CancellationToken ct = default)
+    {
+        return OnTestKickCredentials is not null
+            ? OnTestKickCredentials(clientId, clientSecret, ct)
+            : Task.FromResult(new CliCommandResponse("ok", null, null, null));
     }
 
     public Task ReorderChannelsAsync(IReadOnlyList<string> orderedSectionIds, CancellationToken ct = default)
