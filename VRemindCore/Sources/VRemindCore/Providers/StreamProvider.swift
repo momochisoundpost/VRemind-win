@@ -14,11 +14,27 @@ public protocol StreamProvider: Sendable {
 public struct StreamProviderRegistry: Sendable {
     private let providers: [any StreamProvider]
 
-    public init(providers: [any StreamProvider] = [YouTubeStreamProvider(), TwitchStreamProvider()]) {
+    public init(providers: [any StreamProvider] = [
+        YouTubeStreamProvider(),
+        TwitchStreamProvider(),
+        KickStreamProvider(),
+        RumbleStreamProvider()
+    ]) {
         self.providers = providers
     }
 
     public static let `default`: StreamProviderRegistry = StreamProviderRegistry()
+
+    public static func makeDefault(
+        kickCredentialsProvider: (@Sendable () async -> KickCredentials?)? = nil
+    ) -> StreamProviderRegistry {
+        StreamProviderRegistry(providers: [
+            YouTubeStreamProvider(),
+            TwitchStreamProvider(),
+            KickStreamProvider(credentialsProvider: kickCredentialsProvider),
+            RumbleStreamProvider()
+        ])
+    }
 
     public func provider(for platform: StreamPlatform) -> (any StreamProvider)? {
         providers.first { $0.platform == platform }

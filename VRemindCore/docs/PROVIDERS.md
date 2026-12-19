@@ -22,7 +22,9 @@ Providers are registered in `StreamProviderRegistry`:
 public struct StreamProviderRegistry: Sendable {
     public static let `default` = StreamProviderRegistry(providers: [
         YouTubeStreamProvider(),
-        TwitchStreamProvider()
+        TwitchStreamProvider(),
+        KickStreamProvider(),
+        RumbleStreamProvider()
     ])
 }
 ```
@@ -105,7 +107,46 @@ query($login: String!) {
 
 ---
 
-## 4. Adding a New Platform Provider (e.g., Kick or RSS)
+## 4. Built-in Provider: `KickStreamProvider` + `KickResponseParser`
+
+`KickStreamProvider` supports two modes without storing secrets inside `AppSettings`:
+
+- **Official API v1 (recommended):** Provide user-supplied `KickCredentials(clientId:clientSecret:)` via `KickStreamProvider(credentialsProvider:)` or `StreamProviderRegistry.makeDefault(kickCredentialsProvider:)`.
+  - Acquires an OAuth 2.1 app access token via `POST https://id.kick.com/oauth/token` (`application/x-www-form-urlencoded`, strict RFC 3986 percent-encoding).
+  - Caches the token inside a single-flight `KickTokenCache` actor with a 60-second safety margin so concurrent polls coalesce into a single token request.
+  - Queries `GET https://api.kick.com/public/v1/channels?slug=<slug>` with `Authorization: Bearer <token>`. On `401`, invalidates the stale token and retries once.
+  - Synthesizes a deterministic `kick:<slug>:<start_time>` `videoId` for deduplication when `stream.id` is omitted.
+- **Keyless Public Web API v2 fallback:** Used automatically when no credentials are supplied (or when trimmed `clientId`/`clientSecret` are empty).
+  - Queries `GET https://kick.com/api/v2/channels/<slug>` with browser-style headers.
+  - HTTP `403`, `429`, `5xx`, or Cloudflare challenge HTML (even with HTTP `200`) always returns `.unrecognized` so cached stream history is never clobbered.
+
+### Watch URLs
+- Always returns `https://kick.com/<lowercased-slug>`.
+
+---
+
+## 5. Built-in Provider: `RumbleStreamProvider` + `RumblePageParser`
+
+`RumbleStreamProvider` performs keyless HTML scraping of Rumble channel (`/c/<name>`) and user (`/user/<name>`) pages. Bare handles default to `c/<name>`, while single-video watch URLs (`/v...`) and `/embed/...` URLs are rejected during normalization.
+
+### Request & Fallback
+- Primary request: `GET https://rumble.com/<canonical-handle>/livestreams`
+- Fallback on HTTP `404`: retries once against `GET https://rumble.com/<canonical-handle>`.
+- Memory hygiene: decodes and parses HTML inside `autoreleasepool` under `#if canImport(ObjectiveC)`.
+- Host-pluggable `HTTPFetcher`: because Rumble sits behind Cloudflare, host apps experiencing `403` responses from direct `URLSession` requests can supply a browser-backed `HTTPFetcher` (e.g., `WKWebView` / `WebView2`).
+
+### Status Classification (`RumblePageParser`)
+- Cloudflare interstitial markers (`cf-browser-verification`, `challenge-platform`, `_cf_chl_opt`, `<title>Just a moment...</title>`) and non-Rumble HTML immediately return `.unrecognized`.
+- Inspects `videostream` / `video-item` cards for explicit live/upcoming badges (so archived VODs with `"Live"` in their title return `.notLive`).
+- Extracts channel title (stripping `" - Rumble"` / `" on Rumble"`) and avatar URL (filtering out generic Rumble logo images).
+
+### Watch URLs
+- If `.live(videoId, ...)` or `.upcoming(videoId, ...)` has a non-empty `videoId`: `https://rumble.com/<videoId>`
+- Otherwise: `https://rumble.com/<canonical-handle>`
+
+---
+
+## 6. Adding a New Platform Provider (e.g., RSS)
 
 Follow the strict TDD workflow before writing production code:
 

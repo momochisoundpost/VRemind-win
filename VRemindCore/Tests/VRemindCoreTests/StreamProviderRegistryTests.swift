@@ -6,16 +6,34 @@ import Testing
 @testable import VRemindCore
 
 @Suite struct StreamProviderRegistryTests {
-    @Test func testDefaultRegistryResolvesProviders() {
+    @Test func testDefaultRegistryResolvesAllPlatforms() {
         let registry = StreamProviderRegistry.default
+        for platform in StreamPlatform.allCases {
+            let provider = registry.provider(for: platform)
+            #expect(provider != nil, "Missing default provider for \(platform)")
+            #expect(provider?.platform == platform)
+        }
+    }
 
-        let ytProvider = registry.provider(for: .youtube)
-        #expect(ytProvider != nil)
-        #expect(ytProvider?.platform == .youtube)
+    @Test func testMakeDefaultRegistryWithKickCredentialsAndWatchURLs() async throws {
+        let registry = StreamProviderRegistry.makeDefault(kickCredentialsProvider: {
+            KickCredentials(clientId: "cid", clientSecret: "csec")
+        })
 
-        let twitchProvider = registry.provider(for: .twitch)
-        #expect(twitchProvider != nil)
-        #expect(twitchProvider?.platform == .twitch)
+        #expect(registry.channelURL(for: .kick, handle: "xQc") == URL(string: "https://kick.com/xqc"))
+        #expect(registry.channelURL(for: .rumble, handle: "c/SomeCreator") == URL(string: "https://rumble.com/c/somecreator"))
+        #expect(registry.channelURL(for: .rumble, handle: "user/SomeUser") == URL(string: "https://rumble.com/user/someuser"))
+
+        let rumbleChannel = WatchedChannel(
+            id: "rumble:c/somecreator",
+            platform: .rumble,
+            name: "SomeCreator",
+            handle: "c/somecreator"
+        )
+        #expect(registry.watchURL(
+            for: rumbleChannel,
+            status: .live(videoId: "v5xyz99-live.html", title: "Live", startedAt: nil)
+        ) == URL(string: "https://rumble.com/v5xyz99-live.html"))
     }
 
     @Test func testWatchURLYouTubeLiveAndOffline() {

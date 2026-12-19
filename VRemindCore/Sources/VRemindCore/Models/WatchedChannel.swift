@@ -94,6 +94,10 @@ public struct WatchedChannel: Codable, Identifiable, Equatable, Sendable {
             return normalizeYouTubeHandle(input)
         case .twitch:
             return normalizeTwitchHandle(input)
+        case .kick:
+            return normalizeKickHandle(input)
+        case .rumble:
+            return normalizeRumbleHandle(input)
         }
     }
 
@@ -102,6 +106,14 @@ public struct WatchedChannel: Codable, Identifiable, Equatable, Sendable {
         if lower.contains("twitch.tv") {
             if let handle = normalizeHandle(input, for: .twitch) {
                 return (.twitch, handle)
+            }
+        } else if lower.contains("kick.com") {
+            if let handle = normalizeHandle(input, for: .kick) {
+                return (.kick, handle)
+            }
+        } else if lower.contains("rumble.com") {
+            if let handle = normalizeHandle(input, for: .rumble) {
+                return (.rumble, handle)
             }
         } else if lower.contains("youtube.com") || lower.contains("youtu.be") {
             if let handle = normalizeHandle(input, for: .youtube) {
@@ -223,5 +235,152 @@ public struct WatchedChannel: Codable, Identifiable, Equatable, Sendable {
         }
 
         return lowerCandidate
+    }
+
+    private static let kickReservedPaths: Set<String> = [
+        "categories", "browse", "following", "search", "settings",
+        "transactions", "dashboard", "terms-of-service", "privacy-policy",
+        "api", "video"
+    ]
+
+    private static func normalizeKickHandle(_ input: String) -> String? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        if trimmed.contains(where: \.isWhitespace) {
+            return nil
+        }
+
+        var candidate: String
+
+        let isExplicitURL = trimmed.contains("://")
+        let lowerTrimmed = trimmed.lowercased()
+        let startsWithKickHost = lowerTrimmed.hasPrefix("kick.com/") ||
+            lowerTrimmed.hasPrefix("www.kick.com/") ||
+            lowerTrimmed.hasPrefix("m.kick.com/")
+
+        if isExplicitURL || startsWithKickHost {
+            let urlString = isExplicitURL ? trimmed : "https://" + trimmed
+            guard let url = URL(string: urlString),
+                  let host = url.host?.lowercased() else {
+                return nil
+            }
+
+            let validHosts: Set<String> = ["kick.com", "www.kick.com", "m.kick.com"]
+            guard validHosts.contains(host) else {
+                return nil
+            }
+
+            let segments = url.pathComponents.filter { $0 != "/" }
+            guard let firstSegment = segments.first else {
+                return nil
+            }
+            candidate = firstSegment
+        } else {
+            if trimmed.contains("/") || trimmed.contains("?") || trimmed.contains("#") {
+                return nil
+            }
+            candidate = trimmed
+        }
+
+        if candidate.hasPrefix("@") {
+            candidate.removeFirst()
+        }
+
+        guard !candidate.isEmpty else { return nil }
+
+        let lowerCandidate = candidate.lowercased()
+        if kickReservedPaths.contains(lowerCandidate) {
+            return nil
+        }
+
+        guard (1...50).contains(candidate.count) else {
+            return nil
+        }
+
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
+        guard candidate.unicodeScalars.allSatisfy({ allowed.contains($0) }) else {
+            return nil
+        }
+
+        return lowerCandidate
+    }
+
+    private static func normalizeRumbleHandle(_ input: String) -> String? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        if trimmed.contains(where: \.isWhitespace) {
+            return nil
+        }
+
+        let namespace: String
+        let name: String
+
+        let isExplicitURL = trimmed.contains("://")
+        let lowerTrimmed = trimmed.lowercased()
+        let startsWithRumbleHost = lowerTrimmed.hasPrefix("rumble.com/") ||
+            lowerTrimmed.hasPrefix("www.rumble.com/") ||
+            lowerTrimmed.hasPrefix("m.rumble.com/")
+
+        if isExplicitURL || startsWithRumbleHost {
+            let urlString = isExplicitURL ? trimmed : "https://" + trimmed
+            guard let url = URL(string: urlString),
+                  let host = url.host?.lowercased() else {
+                return nil
+            }
+
+            let validHosts: Set<String> = ["rumble.com", "www.rumble.com", "m.rumble.com"]
+            guard validHosts.contains(host) else {
+                return nil
+            }
+
+            let segments = url.pathComponents.filter { $0 != "/" }
+            guard segments.count >= 2 else {
+                return nil
+            }
+            let first = segments[0].lowercased()
+            guard first == "c" || first == "user" else {
+                return nil
+            }
+            namespace = first
+            name = segments[1]
+        } else {
+            if trimmed.contains("?") || trimmed.contains("#") {
+                return nil
+            }
+            let parts = trimmed.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 2 {
+                let first = parts[0].lowercased()
+                guard first == "c" || first == "user" else {
+                    return nil
+                }
+                namespace = first
+                name = parts[1]
+            } else if parts.count == 1 {
+                var bare = parts[0]
+                if bare.hasPrefix("@") {
+                    bare.removeFirst()
+                }
+                if bare.lowercased().hasSuffix(".html") {
+                    return nil
+                }
+                namespace = "c"
+                name = bare
+            } else {
+                return nil
+            }
+        }
+
+        guard (1...64).contains(name.count) else {
+            return nil
+        }
+
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
+        guard name.unicodeScalars.allSatisfy({ allowed.contains($0) }) else {
+            return nil
+        }
+
+        return "\(namespace)/\(name.lowercased())"
     }
 }

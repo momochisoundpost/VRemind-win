@@ -4,7 +4,7 @@ The portable, zero-API-key, zero-dependency Swift business engine behind **[VRem
 
 `VRemindCore` contains all domain models, live/upcoming stream providers and parsers, bounded-concurrency polling, notification deduplication rules, celebration detection, and persistence contracts — using **only** `Foundation` (plus `FoundationNetworking` on non-Apple platforms).
 
-Originally decoupled for **VRemind 1.3 ("The Better Together Update")**, `VRemindCore` powers the native macOS menu bar app and WidgetKit widgets via `VRemindKit`, while compiling cleanly anywhere Swift runs: **macOS 12+**, **Linux**, **Windows**, Googlebooks (Android), CLI tools, or as a blueprint for native desktop ports (KDE Plasma, GNOME Shell, etc.).
+Originally decoupled for **VRemind 1.3 ("The Better Together Update")**, `VRemindCore` powers the native macOS menu bar app and WidgetKit widgets via `VRemindKit`, while compiling cleanly anywhere Swift runs: **macOS 10.15+**, **Windows 10 1809+**, **Linux**, Googlebooks (Android), CLI tools, or as a blueprint for native desktop ports (KDE Plasma, GNOME Shell, etc.).
 
 ---
 
@@ -13,6 +13,8 @@ Originally decoupled for **VRemind 1.3 ("The Better Together Update")**, `VRemin
 - **Zero API Keys Required:**
   - **YouTube** (`YouTubeStreamProvider` + `LivePageParser`): Scrapes `youtube.com/@handle/live` directly, extracting `ytInitialPlayerResponse` JSON, live vs. scheduled upcoming broadcasts, stream start timestamps, channel display names, and owner avatars.
   - **Twitch** (`TwitchStreamProvider` + `TwitchResponseParser`): Queries Twitch's public web GraphQL endpoint (`gql.twitch.tv/gql`) for live stream status, title, start time, display name, and avatar — no Twitch developer account or OAuth token needed.
+  - **Kick** (`KickStreamProvider` + `KickResponseParser`): Supports Kick's official Public API v1 with optional user-supplied OAuth 2.1 `KickCredentials` (single-flight actor-isolated token cache, zero secrets in `AppSettings`) and automatic keyless `v2` fallback.
+  - **Rumble** (`RumbleStreamProvider` + `RumblePageParser`): Scrapes Rumble channel (`/c/<name>`) and user (`/user/<name>`) pages with `/livestreams` -> channel `404` fallback and strict Cloudflare challenge guards.
 - **Independent Multi-Platform Identity:** Tracks creators canonically by `(platform, handle)` (`youtube:@ironmouse` vs. `twitch:ironmouse`) so creators active on both platforms stay separate, with automatic migration of legacy v1.2 YouTube-only records.
 - **Bounded-Concurrency Polling Engine (`StreamMonitorEngine`):** Polls channels in chunks of `3` via `withTaskGroup`, uses an ephemeral zero-cache `URLSession` (`15s` request timeout), respects task cancellation, deduplicates live/upcoming alerts via stored notification IDs, and emits typed `MonitorEvent` updates.
 - **Multilingual Celebration Detection (`CelebrationDetector`):** Detects Birthday, Debut, and Anniversary milestones in English, Indonesian, and Japanese titles.
@@ -24,7 +26,7 @@ Originally decoupled for **VRemind 1.3 ("The Better Together Update")**, `VRemin
 ## Requirements
 
 - **Swift:** 5.9+ (Swift Testing suite uses Swift 6 / Xcode 16+ / Swift 6 toolchain or macOS Xcode Command Line Tools)
-- **Platforms:** macOS 12.0+, Linux, Windows (anywhere Swift runs)
+- **Platforms:** macOS 10.15+, Windows 10 1809+, Linux (anywhere Swift runs)
 
 ---
 

@@ -48,7 +48,6 @@ public final class StreamMonitorEngine: Sendable {
     public nonisolated static let defaultFetcher: HTTPFetcher = { request in
         var req = request
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        #if canImport(FoundationNetworking)
         return try await withCheckedThrowingContinuation { continuation in
             let task = session.dataTask(with: req) { data, response, error in
                 if let error = error {
@@ -61,9 +60,6 @@ public final class StreamMonitorEngine: Sendable {
             }
             task.resume()
         }
-        #else
-        return try await session.data(for: req)
-        #endif
     }
 
     public init(registry: StreamProviderRegistry = .default, batchSize: Int = StreamMonitorEngine.defaultBatchSize) {
