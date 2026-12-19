@@ -9,7 +9,7 @@
   <a href="https://learn.microsoft.com/windows/apps/winui/winui3/"><img src="https://img.shields.io/badge/UI-WinUI%203%20%2F%20.NET%209-512BD4?logo=dotnet" alt="UI: WinUI 3 / .NET 9"></a>
   <a href="https://github.com/momochisoundpost/VRemindCore"><img src="https://img.shields.io/badge/Engine-Swift%20VRemindCore-F05138?logo=swift" alt="Engine: Swift VRemindCore"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License: MIT"></a>
-  <a href="#running-tests"><img src="https://img.shields.io/badge/Tests-94%20.NET%20%2B%2011%20CLI%20%2B%2069%20Core%20Passing-success" alt="Tests: 94 .NET + 11 CLI + 69 Core Passing"></a>
+  <a href="#running-tests"><img src="https://img.shields.io/badge/Tests-177%20.NET%20%2B%2015%20CLI%20%2B%2087%20Core%20Passing-success" alt="Tests: 177 .NET + 15 CLI + 87 Core Passing"></a>
 </p>
 
 VRemind is a native Windows 10 (1809 LTSC and newer) and Windows 11 system tray VTuber stream reminder built with WinUI 3, using [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) in Swift as a drop-in Lego-piece engine.
@@ -18,7 +18,7 @@ VRemind is a native Windows 10 (1809 LTSC and newer) and Windows 11 system tray 
 > Looking for the Mac version? [VRemind for macOS (`VRemind`)](https://github.com/momochisoundpost/VRemind) is the original native macOS 12.0+ (Monterey and newer) menu bar app with WidgetKit desktop widgets, coded 100% in Swift (SwiftUI and AppKit) with zero third-party dependencies.
 
 > [!NOTE]
-> `VRemind-win` is entering maintenance mode. Now that [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) is cleanly separated and the Windows build is solid (even pulling ahead of the original Mac build with drag-to-reorder watchlists and 100% Win32-free UWP window chrome), future updates will focus on syncing `VRemindCore` and fixing upstream breakage (mostly because YouTube keeps changing things to keep their product managers employed). No new features are planned unless someone contributes one via PR or manages to scrape Kick.com without API keys.
+> `VRemind-win` is entering maintenance mode. Now that [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) is cleanly separated and the Windows build is solid (even pulling ahead of the original Mac build with drag-to-reorder watchlists and 100% Win32-free UWP window chrome), future updates will focus on syncing `VRemindCore` and fixing upstream breakage (mostly because YouTube keeps changing things to keep their product managers employed). No major new features are planned unless someone contributes one via PR.
 
 > [!NOTE]
 > After building [`VRemind`](https://github.com/momochisoundpost/VRemind) in Cupertino's walled garden (where a hobby menu bar utility gets treated like contraband unless you pay a $99/year landlord fee), VRemind left California for rainy Seattle. It skips Microsoft Store lock-in and MSIX certificate headaches, and treats Windows 10 LTSC boxes that refuse to die as first-class targets.
@@ -27,27 +27,28 @@ VRemind is a native Windows 10 (1809 LTSC and newer) and Windows 11 system tray 
 
 > *"Why did I vibecode this? Because I graduated from film school doing sound. What do you expect from someone who did film sound to write world-changing code from scratch? That's dumb."*
 
-This project was vibecoded with Google Antigravity and [Superpowers](https://github.com/obra/superpowers) on a Windows 10 IoT Enterprise LTSC 2021 devbox (including through a real-life Wi-Fi outage on mobile data). It takes the Swift [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) engine from the Mac app and snaps it into a native WinUI 3 system tray frontend. Because `VRemindCore` runs unchanged as a drop-in companion engine, every upstream YouTube or Twitch scraping fix works in both the Mac menu bar app and the Windows tray app like a Lego piece.
+This project was vibecoded with Google Antigravity and [Superpowers](https://github.com/obra/superpowers) on a Windows 10 IoT Enterprise LTSC 2021 devbox (including through a real-life Wi-Fi outage on mobile data). It takes the Swift [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) engine from the Mac app and snaps it into a native WinUI 3 system tray frontend. Because `VRemindCore` runs unchanged as a drop-in companion engine, every upstream YouTube, Twitch, Kick, or Rumble fix works in both the Mac menu bar app and the Windows tray app like a Lego piece.
 
 <p align="center">
   <img src="Screenshot.png" alt="VRemind Windows System Tray Popover" width="380">
 </p>
 
-VRemind runs in your Windows system tray (notification area) and watches your favorite VTubers and content creators on YouTube and Twitch. When someone goes live or schedules an upcoming waiting room, it sends a native Windows toast notification that lets you jump straight into the stream in one click.
+VRemind runs in your Windows system tray (notification area) and watches your favorite VTubers and content creators on YouTube, Twitch, Kick, and Rumble. When someone goes live or schedules an upcoming waiting room, it sends a native Windows toast notification that lets you jump straight into the stream in one click.
 
 ## Features
 
 ### Watchlist and `VRemindCore` engine
 
 - Runs on [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) compiled natively for Windows (`vremind-core.exe`).
-- Add any VTuber or creator by YouTube `@handle` (for example `@bukancaitlyn`, `@filian`, `@ironmouse`), by Twitch username (`ironmouse`), or by pasting a full `youtube.com` / `twitch.tv` URL for automatic platform detection.
+- Add any VTuber or creator by YouTube `@handle` (for example `@bukancaitlyn`, `@filian`, `@ironmouse`), by Twitch username (`ironmouse`), by Kick username (`xqc`), by Rumble channel (`c/name` or `user/name`), or by pasting a full `youtube.com`, `twitch.tv`, `kick.com`, or `rumble.com` URL for automatic platform detection.
 - Click and drag any channel row up or down within its section (`LIVE NOW`, `UPCOMING`, or `OFFLINE`) to put your favorites in the exact order you want.
-- A platform dropdown on the left of the input bar pairs with color-coded badges (red for YouTube, purple for Twitch) to keep creators on each platform distinct.
+- A platform dropdown on the left of the input bar pairs with color-coded badges (red for YouTube, purple for Twitch, bright lime green for Kick, darker moss green for Rumble) to keep creators on each platform distinct.
 - Starts with Caitlyn Momochi ([@bukancaitlyn](https://www.youtube.com/@bukancaitlyn)) on YouTube as the default starter channel, which you can edit or remove.
 
 ### Live and upcoming stream detection
 
-- Needs no API keys or developer accounts: `YouTubeStreamProvider` parses public YouTube `/live` HTML and `TwitchStreamProvider` queries Twitch's public web GraphQL endpoint to get stream titles, IDs, start times, and channel avatars.
+- Needs no API keys for YouTube, Twitch, or Rumble: `YouTubeStreamProvider` parses public YouTube `/live` HTML, `TwitchStreamProvider` queries Twitch's public web GraphQL endpoint, and `RumbleStreamProvider` parses public Rumble channel pages.
+- `KickStreamProvider` falls back to Kick's public `v2` endpoint when keyless, or uses Kick's official OAuth 2.1 API when you add your own optional Client ID and Client Secret in Settings (recommended to avoid Cloudflare `403` blocks).
 - Tracks three channel states:
   - `🔴 LIVE`: Active broadcasts with the title, elapsed uptime, and direct watch link.
   - `🗓️ UPCOMING`: Scheduled waiting rooms with start times (for example, `in 45m`).
@@ -77,7 +78,7 @@ VRemind runs in your Windows system tray (notification area) and watches your fa
 
 ### Settings, portable JSON backups, and native release notes
 
-- The General tab handles launch at Windows login (`HKCU\...\Run`), the Reduce Motion toggle, GitHub software update checks (with the `"Did you steal Caitlyn's computer?"` Easter egg), portable JSON backup and restore (`vremind-backup-YYYY-MM-DD.json`, interchangeable between macOS and Windows), and a Factory Reset danger zone.
+- The General tab handles launch at Windows login (`HKCU\...\Run`), the Reduce Motion toggle, GitHub software update checks (with the `"Did you steal Caitlyn's computer?"` Easter egg), optional Kick API credentials (encrypted per Windows user via DPAPI, excluded from backups, and cleared on Factory Reset), portable JSON backup and restore (`vremind-backup-YYYY-MM-DD.json`, interchangeable between macOS and Windows), and a Factory Reset danger zone.
 - The Notifications tab has per-type alert toggles, a Send Test Notification button, and a direct link to Windows Notification Settings (`ms-settings:notifications`).
 - The About tab shows version info, attribution and open-source fork copy, and social links (`YouTube`, `Twitter/X`, `GitHub`, `Instagram`).
 - `UpdateAvailableWindow` renders GitHub Flavored Markdown (headings, blockquotes, checklists, GFM tables, code blocks, images) and inline looping `<video>` / `.mp4` release notes using 100% native WinUI 3 XAML and `MediaPlayerElement`, with no WebView2 dependency.
@@ -116,7 +117,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-app.ps1
 ## Quick start and usage
 
 1. Look for the VRemind antenna icon in your Windows system tray (click the `^` overflow chevron and drag it onto the taskbar if Windows hides new icons). If any watched channel goes live, the icon turns solid red.
-2. To add a creator, left-click the tray icon to open the flyout popover, pick YouTube or Twitch from the left dropdown, enter a handle or username (for example `@bukancaitlyn` or `ironmouse`) or paste a channel URL, and press Enter or click Add.
+2. To add a creator, left-click the tray icon to open the flyout popover, pick YouTube, Twitch, Kick, or Rumble from the left dropdown, enter a handle or username (for example `@bukancaitlyn`, `ironmouse`, `xqc`, or `c/name`) or paste a channel URL, and press Enter or click Add.
 3. Click any channel row or Windows toast notification to open the stream in your default browser.
 4. Click and drag any channel row up or down within `LIVE NOW`, `UPCOMING`, or `OFFLINE` to put your favorites at the top.
 5. To remove a channel, hover over its row and click the trash can icon.
@@ -140,7 +141,7 @@ WinUI 3 is the Windows equivalent of SwiftUI: a declarative native UI framework 
 
 ### Why use Swift `VRemindCore` inside a Windows WinUI 3 app?
 
-Maintaining two separate YouTube HTML scrapers and Twitch GraphQL parsers in two different languages means fixing every upstream change twice. Keeping [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) in pure cross-platform Swift (`Foundation` + `FoundationNetworking`) and compiling it into a headless companion binary (`vremind-core.exe`) lets every backend update drop into both `VRemind` (macOS) and `VRemind-win` (Windows) like a Lego piece.
+Maintaining separate YouTube, Twitch, Kick, and Rumble parsers in two different languages means fixing every upstream change twice. Keeping [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore) in pure cross-platform Swift (`Foundation` + `FoundationNetworking`) and compiling it into a headless companion binary (`vremind-core.exe`) lets every backend update drop into both `VRemind` (macOS) and `VRemind-win` (Windows) like a Lego piece.
 
 ### Why is the file size so much bigger than the Mac app?
 
@@ -148,9 +149,9 @@ Because I suck at Windows development (Swift on Mac is my mother tongue), and I 
 
 On macOS, everything VRemind uses (`Swift`, `SwiftUI`, `AppKit`, `Foundation`, `AVKit`, `UserNotifications`) is already built into the operating system; the app binary is mostly just telling the OS what to do, so the Mac app stays tiny. On Windows (especially unpackaged Windows 10 1809 LTSC), `.NET 9`, `Windows App SDK / WinUI 3`, and the `Swift for Windows` runtime are not built into the OS. So you do not have to hunt down three separate runtime installers, the release zip ships everything in one self-contained folder where you can just unzip and run `VRemindWin.exe`. I'll optimize and trim the size down sooner or later.
 
-### Do I need a YouTube or Twitch API key?
+### Do I need an API key?
 
-No. VRemind needs zero API keys, no Google Cloud developer projects, and no Twitch OAuth credentials. It checks YouTube directly through publicly accessible `/live` pages and checks Twitch through public unauthenticated web queries.
+No API keys are required for YouTube, Twitch, or Rumble—VRemind checks public pages and unauthenticated endpoints directly. Kick also has a keyless fallback, though Cloudflare often blocks direct requests to Kick's public web endpoint. If you want reliable Kick live alerts, you can optionally add your own Kick OAuth `Client ID` and `Client Secret` under **Settings → General → Kick API (Optional)**; they are encrypted locally on your PC with Windows DPAPI, never written to plaintext `settings.json`, and never included in exported backups.
 
 ### Does this hog RAM or CPU in the background?
 
@@ -162,15 +163,15 @@ Not at all.
 
 ### Can I track creators who aren't VTubers?
 
-Yes. VRemind was designed with VTubers in mind, but you can monitor any YouTube or Twitch channel that livestreams by entering their handle or username (for example tech creators, podcasters, esports channels, or gamers).
+Yes. VRemind was designed with VTubers in mind, but you can monitor any YouTube, Twitch, Kick, or Rumble channel that livestreams by entering their handle or username (for example tech creators, podcasters, esports channels, or gamers).
 
 ### Can I remove Caitlyn Momochi from my watchlist?
 
 Yes. Caitlyn Momochi is only the default starter channel so the list isn't blank on first launch. Hover over the channel row, click the trash can icon, and add whoever you like.
 
-### What if YouTube or Twitch changes its page or endpoint format?
+### What if a platform changes its page or endpoint format?
 
-`VRemind-win` uses the `LivePageParser` and `TwitchResponseParser` parsers behind `StreamProvider` in [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore), so upstream platform changes can be fixed in the shared Swift engine without touching Windows UI code. If a creator goes live and VRemind doesn't pick it up, open an issue or pull request. Automated unit tests cover the Windows app (`94` in `VRemindWin.Tests`), companion CLI (`11` in `VRemindCoreCLITests`), and core engine (`69` in `VRemindCoreTests`).
+`VRemind-win` uses `LivePageParser`, `TwitchResponseParser`, `KickResponseParser`, and `RumblePageParser` behind `StreamProvider` in [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore), so upstream platform changes can be fixed in the shared Swift engine without touching Windows UI code. If a creator goes live and VRemind doesn't pick it up, open an issue or pull request. Automated unit tests cover the Windows app (`177` in `VRemindWin.Tests`), companion CLI (`15` in `VRemindCoreCLITests`), and core engine (`87` in `VRemindCoreTests`).
 
 ## Architecture overview
 
@@ -182,7 +183,7 @@ VRemind-win/
 ├── VRemindCoreCLI/               # Headless Swift companion CLI (vremind-core.exe)
 │   ├── Package.swift             # Links directly against ../VRemindCore
 │   ├── Sources/VRemindCoreCLI/   # CLI entrypoint
-│   ├── Sources/VRemindCoreCLIKit/# JSON commands: state, refresh, add, remove, settings, backup, onboarding, check-update
+│   ├── Sources/VRemindCoreCLIKit/# JSON commands: state, refresh, add, remove, settings, backup, onboarding, check-update, test-kick-credentials
 │   └── Tests/VRemindCoreCLITests/
 ├── VRemindWin/                   # Native C# .NET 9 Unpackaged WinUI 3 Tray Application
 │   ├── VRemindWin.sln
@@ -228,9 +229,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\tests\verify-toolc
 
 ## Disclaimer
 
-VRemind is an independent open-source project and is not affiliated with, endorsed by, or associated with YouTube, Google LLC, Twitch Interactive, Inc., Apple Inc., or Microsoft Corporation.
+VRemind is an independent open-source project and is not affiliated with, endorsed by, or associated with YouTube, Google LLC, Twitch Interactive, Inc., Kick Streaming Pty Ltd, Rumble Inc., Apple Inc., or Microsoft Corporation.
 
-VRemind checks streams using publicly accessible YouTube `/live` pages and public unauthenticated Twitch web queries without an API key. Upstream platforms may change their markup or payloads from time to time. If stream statuses or avatars fail to parse after a platform update, open an issue or pull request.
+VRemind checks streams using publicly accessible pages and endpoints (plus optional user-supplied Kick OAuth credentials). Upstream platforms may change their markup or payloads from time to time. If stream statuses or avatars fail to parse after a platform update, open an issue or pull request.
 
 ## Contributing
 
