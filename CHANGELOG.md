@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### What's New
+- **Kick & Rumble Support:**
+  - Added **Kick** (`#FF53FC18`) and **Rumble** (`#FF4A7031`) to the Popover and Onboarding platform pickers, row indicator dots, and empty-state hint text, centralized via `PlatformCatalog`.
+- **Optional Encrypted Kick API Credentials:**
+  - Added an optional **Kick API (Optional)** card in **Settings → General** so users can supply their own Kick OAuth 2.1 `Client ID` and `Client Secret` for reliable official API v1 live detection.
+  - Credentials are encrypted locally per Windows user via Win32 DPAPI (`%APPDATA%\VRemind\kick-credentials.dat`), passed to `vremind-core.exe` only through scoped child-process environment variables (`refresh` and `test-kick-credentials`), excluded from backups, and cleared on Factory Reset.
+
 ## [1.3.6] - 2026-11-17
 
 ### Release Notes
