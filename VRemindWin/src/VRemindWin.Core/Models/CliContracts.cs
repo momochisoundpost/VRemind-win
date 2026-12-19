@@ -27,9 +27,7 @@ public sealed record CliChannelItem(
     public string StatusBadgeText => IsLive ? "LIVE" : "SOON";
     public bool HasStreamTitle => !string.IsNullOrWhiteSpace(StreamTitle);
     public string TooltipText => $"{PlatformDisplayName}: {Handle}";
-    public string PlatformBadgeHex => string.Equals(Platform, "twitch", StringComparison.OrdinalIgnoreCase)
-        ? "#FF9146FF"
-        : "#FFFF0000";
+    public string PlatformBadgeHex => PlatformCatalog.Get(Platform).BadgeHex;
     public string InitialLetter => string.IsNullOrWhiteSpace(Name)
         ? "?"
         : Name.Trim()[0].ToString().ToUpperInvariant();

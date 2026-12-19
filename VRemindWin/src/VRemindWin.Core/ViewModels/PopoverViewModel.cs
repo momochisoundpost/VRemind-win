@@ -38,9 +38,7 @@ public sealed class PopoverViewModel : INotifyPropertyChanged
         get => _selectedPlatform;
         set
         {
-            var normalized = string.Equals(value, "twitch", StringComparison.OrdinalIgnoreCase)
-                ? "twitch"
-                : "youtube";
+            var normalized = PlatformCatalog.Normalize(value);
             if (_selectedPlatform != normalized)
             {
                 _selectedPlatform = normalized;
@@ -52,13 +50,11 @@ public sealed class PopoverViewModel : INotifyPropertyChanged
         }
     }
 
-    public string SelectedPlatformDisplayName => SelectedPlatform == "twitch" ? "Twitch" : "YouTube";
+    public string SelectedPlatformDisplayName => PlatformCatalog.Get(SelectedPlatform).DisplayName;
 
-    public string SelectedPlatformColorHex => SelectedPlatform == "twitch" ? "#FF9146FF" : "#FFFF0000";
+    public string SelectedPlatformColorHex => PlatformCatalog.Get(SelectedPlatform).BadgeHex;
 
-    public string InputPlaceholder => SelectedPlatform == "twitch"
-        ? "Add Twitch username..."
-        : "Add YouTube @handle...";
+    public string InputPlaceholder => PlatformCatalog.Get(SelectedPlatform).PopoverPlaceholder;
 
     public string NewHandleInput
     {

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using VRemindWin.Core.Models;
 using VRemindWin.Core.Services;
 
 namespace VRemindWin.Core.ViewModels;
@@ -27,9 +28,7 @@ public sealed class OnboardingViewModel : INotifyPropertyChanged
         get => _selectedPlatform;
         set
         {
-            var normalized = string.Equals(value, "twitch", StringComparison.OrdinalIgnoreCase)
-                ? "twitch"
-                : "youtube";
+            var normalized = PlatformCatalog.Normalize(value);
             if (_selectedPlatform != normalized)
             {
                 _selectedPlatform = normalized;
@@ -39,9 +38,7 @@ public sealed class OnboardingViewModel : INotifyPropertyChanged
         }
     }
 
-    public string InputPlaceholder => SelectedPlatform == "twitch"
-        ? "Enter Twitch username (e.g. ironmouse)"
-        : "Enter YouTube @handle (e.g. @bukancaitlyn)";
+    public string InputPlaceholder => PlatformCatalog.Get(SelectedPlatform).OnboardingPlaceholder;
 
     public string CustomHandle
     {
