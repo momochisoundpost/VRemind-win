@@ -20,7 +20,7 @@ public enum CliRunnerError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missingCommand:
-            return "Missing command. Expected one of: state, refresh, add, remove, settings, complete-onboarding, reset, export-backup, validate-backup, restore-backup, check-update."
+            return "Missing command. Expected one of: state, refresh, add, remove, settings, complete-onboarding, reset, export-backup, validate-backup, restore-backup, check-update, test-kick-credentials."
         case .unknownCommand(let cmd):
             return "Unknown command '\(cmd)'."
         case .missingOption(let name):
@@ -41,7 +41,8 @@ public final class CliRunner: Sendable {
         arguments: [String],
         fetcher: @escaping HTTPFetcher = StreamMonitorEngine.defaultFetcher,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        environment: [String: String] = ProcessInfo.processInfo.environment
     ) async throws -> CliCommandResponse {
         guard let command = arguments.first?.lowercased() else {
             throw CliRunnerError.missingCommand
@@ -69,7 +70,8 @@ public final class CliRunner: Sendable {
                 in: dataDir,
                 fetcher: fetcher,
                 now: now,
-                calendar: calendar
+                calendar: calendar,
+                environment: environment
             )
 
         case "add":
@@ -121,6 +123,12 @@ public final class CliRunner: Sendable {
                 calendar: calendar
             )
 
+        case "test-kick-credentials":
+            return await runTestKickCredentials(
+                fetcher: fetcher,
+                environment: environment
+            )
+
         default:
             throw CliRunnerError.unknownCommand(command)
         }
@@ -139,11 +147,83 @@ public final class CliRunner: Sendable {
         }
     }
 
+    private static func kickCredentials(from environment: [String: String]) -> KickCredentials? {
+        guard let rawId = environment["VREMIND_KICK_CLIENT_ID"],
+              let rawSecret = environment["VREMIND_KICK_CLIENT_SECRET"] else {
+            return nil
+        }
+        let clientId = rawId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clientSecret = rawSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clientId.isEmpty, !clientSecret.isEmpty else {
+            return nil
+        }
+        return KickCredentials(clientId: clientId, clientSecret: clientSecret)
+    }
+
+    private static let rfc3986Unreserved = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
+    private static func formEncode(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: rfc3986Unreserved) ?? value
+    }
+
+    private func runTestKickCredentials(
+        fetcher: @escaping HTTPFetcher,
+        environment: [String: String]
+    ) async -> CliCommandResponse {
+        guard let creds = Self.kickCredentials(from: environment) else {
+            return CliCommandResponse(
+                outcome: "validation_error",
+                errorMessage: "Both Client ID and Client Secret are required."
+            )
+        }
+
+        var request = URLRequest(url: KickStreamProvider.oauthTokenEndpoint)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let body = "grant_type=client_credentials&client_id=\(Self.formEncode(creds.clientId))&client_secret=\(Self.formEncode(creds.clientSecret))"
+        request.httpBody = Data(body.utf8)
+
+        do {
+            let (data, response) = try await fetcher(request)
+            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if (200...299).contains(statusCode) {
+                if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let token = json["access_token"] as? String,
+                   !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    return CliCommandResponse(outcome: "ok")
+                }
+                return CliCommandResponse(
+                    outcome: "network_error",
+                    errorMessage: "Kick returned an unexpected response."
+                )
+            }
+            if statusCode == 400 || statusCode == 401 || statusCode == 403 {
+                return CliCommandResponse(
+                    outcome: "auth_error",
+                    errorMessage: "Kick rejected these credentials (HTTP \(statusCode)). Check your Client ID and Client Secret."
+                )
+            }
+            return CliCommandResponse(
+                outcome: "network_error",
+                errorMessage: "Kick OAuth request failed (HTTP \(statusCode))."
+            )
+        } catch {
+            return CliCommandResponse(
+                outcome: "network_error",
+                errorMessage: "Couldn't reach Kick: \(error.localizedDescription)"
+            )
+        }
+    }
+
     private func runRefresh(
         in dataDir: URL,
         fetcher: @escaping HTTPFetcher,
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        environment: [String: String]
     ) async throws -> CliCommandResponse {
         let loaded = try withDataDirLock(in: dataDir) {
             try loadOrSeedState(in: dataDir)
@@ -153,7 +233,10 @@ public final class CliRunner: Sendable {
         let previousStatuses = loaded.statuses
         var updatedDevBirthdayYear: Int?
 
-        let engine = StreamMonitorEngine()
+        let creds = Self.kickCredentials(from: environment)
+        let engine = creds.map { c in
+            StreamMonitorEngine(registry: .makeDefault(kickCredentialsProvider: { c }))
+        } ?? StreamMonitorEngine()
         let collector = MonitorEventCollector()
 
         let updatedStatuses = await engine.refreshPass(
@@ -324,10 +407,10 @@ public final class CliRunner: Sendable {
 
         let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            let errorMsg = selectedPlatform == .youtube
-                ? "Please enter a valid channel handle or YouTube URL"
-                : "Please enter a valid Twitch username or URL"
-            return CliCommandResponse(outcome: "validation_error", errorMessage: errorMsg)
+            return CliCommandResponse(
+                outcome: "validation_error",
+                errorMessage: Self.addValidationErrorMessage(for: selectedPlatform)
+            )
         }
 
         let resolvedPlatform: StreamPlatform
@@ -340,10 +423,10 @@ public final class CliRunner: Sendable {
             resolvedPlatform = selectedPlatform
             normalized = norm
         } else {
-            let errorMsg = selectedPlatform == .youtube
-                ? "Please enter a valid channel handle or YouTube URL"
-                : "Please enter a valid Twitch username or URL"
-            return CliCommandResponse(outcome: "validation_error", errorMessage: errorMsg)
+            return CliCommandResponse(
+                outcome: "validation_error",
+                errorMessage: Self.addValidationErrorMessage(for: selectedPlatform)
+            )
         }
 
         var (channels, settings, statuses) = try loadOrSeedState(in: dataDir)
@@ -546,10 +629,10 @@ public final class CliRunner: Sendable {
                 resolvedPlatform = selectedPlatform
                 normalized = norm
             } else {
-                let errorMsg = selectedPlatform == .youtube
-                    ? "Please enter a valid YouTube handle (e.g. @channel)"
-                    : "Please enter a valid Twitch username"
-                return CliCommandResponse(outcome: "validation_error", errorMessage: errorMsg)
+                return CliCommandResponse(
+                    outcome: "validation_error",
+                    errorMessage: Self.onboardingValidationErrorMessage(for: selectedPlatform)
+                )
             }
 
             let isDefaultYouTube = resolvedPlatform == .youtube && normalized.lowercased() == "@bukancaitlyn"
@@ -1010,7 +1093,7 @@ public final class CliRunner: Sendable {
         switch channel.platform {
         case .youtube:
             formattedHandle = channel.handle.hasPrefix("@") ? channel.handle : "@\(channel.handle)"
-        case .twitch:
+        case .twitch, .kick, .rumble:
             formattedHandle = channel.handle.hasPrefix("@") ? String(channel.handle.dropFirst()) : channel.handle
         }
 
@@ -1100,6 +1183,32 @@ public final class CliRunner: Sendable {
         }
     }
 
+    private static func addValidationErrorMessage(for platform: StreamPlatform) -> String {
+        switch platform {
+        case .youtube:
+            return "Please enter a valid channel handle or YouTube URL"
+        case .twitch:
+            return "Please enter a valid Twitch username or URL"
+        case .kick:
+            return "Please enter a valid Kick username or URL"
+        case .rumble:
+            return "Please enter a valid Rumble channel handle or URL"
+        }
+    }
+
+    private static func onboardingValidationErrorMessage(for platform: StreamPlatform) -> String {
+        switch platform {
+        case .youtube:
+            return "Please enter a valid YouTube handle (e.g. @channel)"
+        case .twitch:
+            return "Please enter a valid Twitch username"
+        case .kick:
+            return "Please enter a valid Kick username"
+        case .rumble:
+            return "Please enter a valid Rumble channel handle"
+        }
+    }
+
     private static func watchURLString(for channel: WatchedChannel, status: StreamStatus) -> String {
         if let url = StreamProviderRegistry.default.watchURL(for: channel, status: status) {
             return url.absoluteString
@@ -1109,6 +1218,10 @@ public final class CliRunner: Sendable {
             return "https://www.youtube.com/\(channel.handle)"
         case .twitch:
             return "https://www.twitch.tv/\(channel.handle)"
+        case .kick:
+            return "https://kick.com/\(channel.handle)"
+        case .rumble:
+            return "https://rumble.com/\(channel.handle)"
         }
     }
 

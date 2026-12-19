@@ -464,4 +464,222 @@ import VRemindCore
         #expect(check404.updateResult?.status == "failed")
         #expect(check404.updateResult?.httpStatusCode == 404)
     }
+
+    @Test func testAddAndValidateKickAndRumbleChannels() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let runner = CliRunner()
+        _ = try await runner.execute(arguments: ["state", "--data-dir", dir.path])
+
+        let badKick = try await runner.execute(
+            arguments: ["add", "--platform", "kick", "--input", "bad handle!", "--data-dir", dir.path]
+        )
+        #expect(badKick.outcome == "validation_error")
+        #expect(badKick.errorMessage == "Please enter a valid Kick username or URL")
+
+        let badRumble = try await runner.execute(
+            arguments: ["add", "--platform", "rumble", "--input", "   ", "--data-dir", dir.path]
+        )
+        #expect(badRumble.outcome == "validation_error")
+        #expect(badRumble.errorMessage == "Please enter a valid Rumble channel handle or URL")
+
+        let addKick = try await runner.execute(
+            arguments: ["add", "--platform", "youtube", "--input", "https://kick.com/SomeStreamer", "--data-dir", dir.path]
+        )
+        #expect(addKick.outcome == "added")
+        let kickItem = try #require(addKick.state?.sections.offline.first { $0.platform == "kick" })
+        #expect(kickItem.platformDisplayName == "Kick")
+        #expect(kickItem.watchURL == "https://kick.com/somestreamer")
+
+        let addRumble = try await runner.execute(
+            arguments: ["add", "--platform", "youtube", "--input", "https://rumble.com/c/SomeRumble", "--data-dir", dir.path]
+        )
+        #expect(addRumble.outcome == "added")
+        let rumbleItem = try #require(addRumble.state?.sections.offline.first { $0.platform == "rumble" })
+        #expect(rumbleItem.platformDisplayName == "Rumble")
+        #expect(rumbleItem.watchURL.lowercased().contains("rumble.com/c/somerumble"))
+    }
+
+    private static let kickEnv = ["VREMIND_KICK_CLIENT_ID": " my-id ", "VREMIND_KICK_CLIENT_SECRET": "s3cr3t-value\n"]
+    private static let kickTokenJSON = #"{"access_token":"tok-123","expires_in":3600,"token_type":"Bearer"}"#
+    private static let kickV1LiveJSON = #"{"data":[{"broadcaster_user_id":123,"slug":"xqc","stream_title":"Late Night Variety","stream":{"is_live":true,"start_time":"2026-11-12T20:00:00Z"}}],"message":"OK"}"#
+
+    private final class RequestRecorder: @unchecked Sendable {
+        private let lock = NSLock()
+        private(set) var requests: [URLRequest] = []
+
+        func record(_ request: URLRequest) {
+            lock.lock()
+            defer { lock.unlock() }
+            requests.append(request)
+        }
+
+        var urls: [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            return requests.compactMap { $0.url?.absoluteString }
+        }
+    }
+
+    @Test func testRefreshUsesOfficialKickApiWhenCredentialsInEnvironment() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let runner = CliRunner()
+        _ = try await runner.execute(arguments: ["state", "--data-dir", dir.path])
+        let addResp = try await runner.execute(
+            arguments: ["add", "--input", "https://kick.com/xqc", "--data-dir", dir.path]
+        )
+        #expect(addResp.outcome == "added")
+
+        let recorder = RequestRecorder()
+        let fetcher: HTTPFetcher = { request in
+            recorder.record(request)
+            let url = request.url!
+            let abs = url.absoluteString
+            if abs.hasPrefix("https://id.kick.com/oauth/token") {
+                let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (Data(Self.kickTokenJSON.utf8), resp)
+            }
+            if abs.hasPrefix("https://api.kick.com/public/v1/channels") {
+                let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (Data(Self.kickV1LiveJSON.utf8), resp)
+            }
+            let resp = HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!
+            return (Data(), resp)
+        }
+
+        let response = try await runner.execute(
+            arguments: ["refresh", "--data-dir", dir.path],
+            fetcher: fetcher,
+            environment: Self.kickEnv
+        )
+        let state = try #require(response.state)
+        let requestedURLs = recorder.urls
+        #expect(requestedURLs.contains { $0.hasPrefix("https://id.kick.com/oauth/token") })
+        #expect(requestedURLs.contains { $0.hasPrefix("https://api.kick.com/public/v1/channels?slug=xqc") })
+        #expect(!requestedURLs.contains { $0.contains("kick.com/api/v2/") })
+        #expect(state.sections.live.first?.id == "kick:xqc")
+        #expect(state.notifications.first?.kind == "live")
+    }
+
+    @Test func testRefreshFallsBackToKeylessKickWithoutCredentials() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let runner = CliRunner()
+        _ = try await runner.execute(arguments: ["state", "--data-dir", dir.path])
+        let addResp = try await runner.execute(
+            arguments: ["add", "--input", "https://kick.com/xqc", "--data-dir", dir.path]
+        )
+        #expect(addResp.outcome == "added")
+
+        let recorder = RequestRecorder()
+        let fetcher: HTTPFetcher = { request in
+            recorder.record(request)
+            let url = request.url!
+            let resp = HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!
+            return (Data(), resp)
+        }
+
+        _ = try await runner.execute(
+            arguments: ["refresh", "--data-dir", dir.path],
+            fetcher: fetcher,
+            environment: [:]
+        )
+        let requestedURLs = recorder.urls
+        #expect(requestedURLs.contains { $0.hasPrefix("https://kick.com/api/v2/channels/xqc") })
+        #expect(!requestedURLs.contains { $0.contains("id.kick.com") })
+    }
+
+    @Test func testTestKickCredentialsOutcomes() async throws {
+        let runner = CliRunner()
+
+        // missing
+        let missing = try await runner.execute(
+            arguments: ["test-kick-credentials"],
+            fetcher: { req in
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (Data(Self.kickTokenJSON.utf8), resp)
+            },
+            environment: [:]
+        )
+        #expect(missing.outcome == "validation_error")
+        #expect(missing.errorMessage == "Both Client ID and Client Secret are required.")
+        #expect(!(missing.errorMessage ?? "").contains("s3cr3t-value"))
+        #expect(missing.state == nil)
+
+        // ok
+        let recorder = RequestRecorder()
+        let ok = try await runner.execute(
+            arguments: ["test-kick-credentials"],
+            fetcher: { req in
+                recorder.record(req)
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (Data(Self.kickTokenJSON.utf8), resp)
+            },
+            environment: Self.kickEnv
+        )
+        #expect(ok.outcome == "ok")
+        #expect(ok.state == nil)
+        #expect(!(ok.errorMessage ?? "").contains("s3cr3t-value"))
+        let captured = try #require(recorder.requests.first)
+        #expect(captured.httpMethod == "POST")
+        #expect(captured.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded")
+        let body = String(data: captured.httpBody ?? Data(), encoding: .utf8)
+        #expect(body == "grant_type=client_credentials&client_id=my-id&client_secret=s3cr3t-value")
+
+        // rejected (401)
+        let rejected = try await runner.execute(
+            arguments: ["test-kick-credentials"],
+            fetcher: { req in
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+                return (Data(#"{"error":"invalid_client"}"#.utf8), resp)
+            },
+            environment: Self.kickEnv
+        )
+        #expect(rejected.outcome == "auth_error")
+        #expect(rejected.errorMessage == "Kick rejected these credentials (HTTP 401). Check your Client ID and Client Secret.")
+        #expect(!(rejected.errorMessage ?? "").contains("s3cr3t-value"))
+        #expect(rejected.state == nil)
+
+        // 200 without access_token
+        let unexpected = try await runner.execute(
+            arguments: ["test-kick-credentials"],
+            fetcher: { req in
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (Data(#"{"error":"x"}"#.utf8), resp)
+            },
+            environment: Self.kickEnv
+        )
+        #expect(unexpected.outcome == "network_error")
+        #expect(!(unexpected.errorMessage ?? "").contains("s3cr3t-value"))
+        #expect(unexpected.state == nil)
+
+        // server 500
+        let serverError = try await runner.execute(
+            arguments: ["test-kick-credentials"],
+            fetcher: { req in
+                let resp = HTTPURLResponse(url: req.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!
+                return (Data(), resp)
+            },
+            environment: Self.kickEnv
+        )
+        #expect(serverError.outcome == "network_error")
+        #expect(!(serverError.errorMessage ?? "").contains("s3cr3t-value"))
+        #expect(serverError.state == nil)
+
+        // thrown error
+        let thrown = try await runner.execute(
+            arguments: ["test-kick-credentials"],
+            fetcher: { _ in
+                throw URLError(.notConnectedToInternet)
+            },
+            environment: Self.kickEnv
+        )
+        #expect(thrown.outcome == "network_error")
+        #expect(!(thrown.errorMessage ?? "").contains("s3cr3t-value"))
+        #expect(thrown.state == nil)
+    }
 }
