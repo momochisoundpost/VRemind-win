@@ -99,6 +99,18 @@
                                         <TextBlock Text="Twitch" FontSize="12" />
                                     </StackPanel>
                                 </ComboBoxItem>
+                                <ComboBoxItem Tag="kick">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse Width="7" Height="7" Fill="#FF53FC18" />
+                                        <TextBlock Text="Kick" FontSize="12" />
+                                    </StackPanel>
+                                </ComboBoxItem>
+                                <ComboBoxItem Tag="rumble">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse Width="7" Height="7" Fill="#FF4A7031" />
+                                        <TextBlock Text="Rumble" FontSize="12" />
+                                    </StackPanel>
+                                </ComboBoxItem>
                             </ComboBox>
 
                             <TextBox

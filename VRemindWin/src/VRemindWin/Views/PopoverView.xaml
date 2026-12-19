@@ -253,7 +253,7 @@
                         HorizontalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
                     <TextBlock
-                        Text="Add a YouTube @handle or Twitch username below"
+                        Text="Add a YouTube, Twitch, Kick, or Rumble channel below"
                         FontSize="11.5"
                         TextAlignment="Center"
                         TextWrapping="Wrap"
@@ -358,6 +358,18 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <Ellipse Width="7" Height="7" Fill="#FF9146FF" />
                             <TextBlock Text="Twitch" FontSize="12" />
+                        </StackPanel>
+                    </ComboBoxItem>
+                    <ComboBoxItem Tag="kick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse Width="7" Height="7" Fill="#FF53FC18" />
+                            <TextBlock Text="Kick" FontSize="12" />
+                        </StackPanel>
+                    </ComboBoxItem>
+                    <ComboBoxItem Tag="rumble">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse Width="7" Height="7" Fill="#FF4A7031" />
+                            <TextBlock Text="Rumble" FontSize="12" />
                         </StackPanel>
                     </ComboBoxItem>
                 </ComboBox>

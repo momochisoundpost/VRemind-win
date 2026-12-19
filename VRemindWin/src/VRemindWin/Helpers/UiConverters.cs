@@ -17,6 +17,16 @@ public static class UiBindingHelpers
 
     public static bool Negate(bool value)
         => !value;
+
+    public static Brush KickStatusPillBrush(bool isConfigured)
+        => isConfigured
+            ? new SolidColorBrush(Color.FromArgb(0x29, 0x53, 0xFC, 0x18))
+            : (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"];
+
+    public static Brush KickFeedbackBrush(bool isError)
+        => isError
+            ? new SolidColorBrush(Color.FromArgb(0xFF, 0xEF, 0x44, 0x44))
+            : new SolidColorBrush(Color.FromArgb(0xFF, 0x22, 0xC5, 0x5E));
 }
 
 public static class RainbowGradientProvider

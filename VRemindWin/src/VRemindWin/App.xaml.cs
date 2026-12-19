@@ -46,7 +46,8 @@ public partial class App : Application
         _toastService = new WindowsToastService();
         _toastService.EnsureRegistered(appExePath, OpenValidatedUri);
 
-        var bridge = new CoreCliBridge(cliExePath);
+        var kickStore = new DpapiKickCredentialStore();
+        var bridge = new CoreCliBridge(cliExePath, kickCredentialStore: kickStore);
         var startupRegistry = new StartupRegistryService();
 
         _coordinator = new StreamMonitorCoordinator(
@@ -58,7 +59,7 @@ public partial class App : Application
         _coordinator.PropertyChanged += Coordinator_PropertyChanged;
 
         _popoverViewModel = new PopoverViewModel(_coordinator);
-        _settingsViewModel = new SettingsViewModel(_coordinator, startupRegistry, appExePath);
+        _settingsViewModel = new SettingsViewModel(_coordinator, startupRegistry, appExePath, kickStore);
 
         _popoverWindow = new PopoverWindow(
             viewModel: _popoverViewModel,

@@ -166,6 +166,85 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Kick API (Optional) -->
+                <Border
+                    Padding="14,12"
+                    CornerRadius="8"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Ellipse Width="8" Height="8" Fill="#FF53FC18" />
+                                <TextBlock
+                                    Text="Kick API (Optional)"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                            </StackPanel>
+                            <Border
+                                HorizontalAlignment="Right"
+                                CornerRadius="10"
+                                Padding="8,2"
+                                Background="{x:Bind helpers:UiBindingHelpers.KickStatusPillBrush(ViewModel.IsKickConfigured), Mode=OneWay}">
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.KickStatusText, Mode=OneWay}"
+                                    FontSize="11"
+                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock
+                            Text="Add your own Kick app credentials for reliable live detection (avoids Cloudflare blocks). Encrypted locally on this PC and excluded from backups."
+                            FontSize="11.5"
+                            TextWrapping="Wrap"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                        <TextBox
+                            Header="Client ID"
+                            PlaceholderText="Client ID"
+                            Text="{x:Bind ViewModel.KickClientIdInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <PasswordBox
+                            x:Name="KickSecretBox"
+                            Header="Client Secret"
+                            PlaceholderText="{x:Bind ViewModel.KickSecretPlaceholder, Mode=OneWay}"
+                            PasswordChanged="KickSecretBox_PasswordChanged" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button
+                                Content="Save &amp; Test"
+                                Style="{StaticResource AccentButtonStyle}"
+                                IsEnabled="{x:Bind ViewModel.CanSaveKick, Mode=OneWay}"
+                                Click="SaveKick_Click" />
+                            <Button
+                                Content="Clear"
+                                IsEnabled="{x:Bind ViewModel.CanClearKick, Mode=OneWay}"
+                                Click="ClearKick_Click" />
+                            <ProgressRing
+                                Width="16"
+                                Height="16"
+                                IsActive="{x:Bind ViewModel.IsTestingKick, Mode=OneWay}"
+                                Visibility="{x:Bind helpers:UiBindingHelpers.ToVisibility(ViewModel.IsTestingKick), Mode=OneWay}"
+                                VerticalAlignment="Center" />
+                            <HyperlinkButton
+                                Content="Kick Developer Docs"
+                                FontSize="11.5"
+                                Padding="4,2"
+                                VerticalAlignment="Center"
+                                Click="KickDocs_Click" />
+                        </StackPanel>
+
+                        <TextBlock
+                            Text="{x:Bind ViewModel.KickFeedbackText, Mode=OneWay}"
+                            Visibility="{x:Bind helpers:UiBindingHelpers.ToVisibility(ViewModel.HasKickFeedback), Mode=OneWay}"
+                            FontSize="11.5"
+                            TextWrapping="Wrap"
+                            Foreground="{x:Bind helpers:UiBindingHelpers.KickFeedbackBrush(ViewModel.KickFeedbackIsError), Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
                 <!-- Data & Backup -->
                 <Border
                     Padding="14,12"

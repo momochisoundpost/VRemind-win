@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.UI;
@@ -42,6 +43,7 @@ public sealed partial class SettingsWindow : Window
 
         ViewModel.OnShowUpdateWindow = _onOpenUpdateWindow;
         ViewModel.OnShowEasterEggAlertAsync = ShowEasterEggDialogAsync;
+        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
         _hwnd = WindowNative.GetWindowHandle(this);
         var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
@@ -77,6 +79,7 @@ public sealed partial class SettingsWindow : Window
         Closed += (_, _) =>
         {
             _tapAccumulator.Reset();
+            ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
             ViewModel.OnShowUpdateWindow = null;
             ViewModel.OnShowEasterEggAlertAsync = null;
             _chromeController.Dispose();
@@ -273,6 +276,41 @@ public sealed partial class SettingsWindow : Window
 
     private void InstagramButton_Click(object sender, RoutedEventArgs e)
         => OpenUrlString(SettingsViewModel.InstagramUrl);
+
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SettingsViewModel.KickClientSecretInput) &&
+            string.IsNullOrEmpty(ViewModel.KickClientSecretInput) &&
+            !string.IsNullOrEmpty(KickSecretBox.Password))
+        {
+            KickSecretBox.Password = string.Empty;
+        }
+    }
+
+    private void KickSecretBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        ViewModel.KickClientSecretInput = KickSecretBox.Password;
+    }
+
+    private async void SaveKick_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ViewModel.SaveAndTestKickCredentialsAsync();
+        }
+        catch (Exception ex)
+        {
+            Program.WriteCrashLog("SettingsWindow.SaveKick", ex);
+        }
+    }
+
+    private void ClearKick_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ClearKickCredentials();
+    }
+
+    private void KickDocs_Click(object sender, RoutedEventArgs e)
+        => OpenUrlString(SettingsViewModel.KickDocsUrl);
 
     private void OpenUrlString(string rawUrl)
     {
