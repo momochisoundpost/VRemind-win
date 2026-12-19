@@ -403,7 +403,7 @@ public partial class App : Application
         }
 
         var current = new DirectoryInfo(AppContext.BaseDirectory);
-        for (int i = 0; i < 8 && current is not null; i++, current = current.Parent)
+        for (int i = 0; i < 12 && current is not null; i++, current = current.Parent)
         {
             var devPath = Path.Combine(current.FullName, "artifacts", "cli", "vremind-core.exe");
             if (File.Exists(devPath))
