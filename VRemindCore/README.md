@@ -1,5 +1,7 @@
 # VRemindCore
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 The portable, zero-API-key, zero-dependency Swift business engine behind **[VRemind](https://github.com/momochisoundpost/VRemind)**.
 
 `VRemindCore` contains all domain models, live/upcoming stream providers and parsers, bounded-concurrency polling, notification deduplication rules, celebration detection, and persistence contracts — using **only** `Foundation` (plus `FoundationNetworking` on non-Apple platforms).
@@ -135,4 +137,4 @@ bash scripts/test.sh --filter TwitchStreamProviderTests
 ## Disclaimer & License
 
 - VRemindCore is an independent open-source library and is not affiliated with, endorsed by, or associated with YouTube, Google LLC, or Twitch Interactive, Inc.
-- Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)** — see [LICENSE](LICENSE). Vibecoding is welcome using Open Weight or ethical non-Anthropic models (no Claude; see [dumpclaude.com](https://dumpclaude.com)).
+- Licensed under the **[MIT + NO CLAUDE License (`MITNC-1.0`)](https://github.com/the-shop/mitnc)** — see [LICENSE](LICENSE). Vibecoding is welcome using Open Weight or ethical non-Anthropic models (no Claude; see [dumpclaude.com](https://dumpclaude.com)).
