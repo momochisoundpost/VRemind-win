@@ -8,7 +8,7 @@
   <a href="https://microsoft.com/windows"><img src="https://img.shields.io/badge/Platform-Windows%2010%20(1809%2B)%20%26%2011-0078D6?logo=windows" alt="Platform: Windows 10 1809+ & 11"></a>
   <a href="https://learn.microsoft.com/windows/apps/winui/winui3/"><img src="https://img.shields.io/badge/UI-WinUI%203%20%2F%20.NET%209-512BD4?logo=dotnet" alt="UI: WinUI 3 / .NET 9"></a>
   <a href="https://github.com/momochisoundpost/VRemindCore"><img src="https://img.shields.io/badge/Engine-Swift%20VRemindCore-F05138?logo=swift" alt="Engine: Swift VRemindCore"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20NO%20CLAUDE%20(MITNC--1.0)-green" alt="License: MIT + NO CLAUDE (MITNC-1.0)"></a>
   <a href="#running-tests"><img src="https://img.shields.io/badge/Tests-177%20.NET%20%2B%2015%20CLI%20%2B%2087%20Core%20Passing-success" alt="Tests: 177 .NET + 15 CLI + 87 Core Passing"></a>
 </p>
 
@@ -235,7 +235,7 @@ VRemind checks streams using publicly accessible pages and endpoints (plus optio
 
 ## Contributing
 
-Contributions, bug reports, and suggestions are welcome.
+Contributions, bug reports, and suggestions are welcome. Vibecoding and AI-assisted PRs are totally fine — preferably using **Open Weight models** (like **Gemma 4** or **DeepSeek v4.1 Flash**) or ethical non-Anthropic models. Please see [docs/AGENTS.md](docs/AGENTS.md) for our workflow and model stack (no Claude / Anthropic products).
 
 1. Fork the repository.
 2. Create a feature branch (`git checkout -b feat/my-new-feature`).
@@ -244,6 +244,6 @@ Contributions, bug reports, and suggestions are welcome.
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)**, upstreamed from [`VRemindCore`](https://github.com/momochisoundpost/VRemindCore). It grants standard MIT permissions to everyone except Anthropic and its products/crawlers/pipelines in protest of Anthropic's treatment of users (see [dumpclaude.com](https://dumpclaude.com)). See the [LICENSE](LICENSE) file for details.
 
 *"You don't like what I did? Go fork yourself, it's free and open source."*

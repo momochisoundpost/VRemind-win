@@ -106,7 +106,7 @@ Deep-dive technical documentation lives under [`docs/`](docs/):
 | **[Architecture & Internals](docs/ARCHITECTURE.md)** | Module layout, data flow, canonical channel identity & v1.2 migration, bounded-concurrency polling pipeline, deduplication rules, celebration detection, persistence contracts, and section sorting |
 | **[Stream Providers & Parsers](docs/PROVIDERS.md)** | How YouTube (`/live` HTML + `ytInitialPlayerResponse`) and Twitch (key-free GraphQL) scraping work in detail, failure modes, and a step-by-step TDD guide to adding new platforms (e.g., Kick or RSS) |
 | **[Porting Guide](docs/PORTING.md)** | Building Linux/Windows/daemon frontends in Swift (`FoundationNetworking`, event bridging) and blueprint notes for KDE Plasma, GNOME Shell, or non-Swift hosts |
-| **[Working with AI Agents](docs/AGENTS.md)** | Workflow guide for human-agent collaboration: model stack (Claude Opus for planning, Gemini 4 / 3.8 for implementation), Superpowers workflow, prompting templates, and strict portability guardrails |
+| **[Working with AI Agents](docs/AGENTS.md)** | Workflow guide for human-agent collaboration: model stack (Gemini Neon for brainstorming, Gemini Carbon for planning, Gemini Helium / Hydrogen, Gemma 4, or DeepSeek v4.1 Flash for execution), Superpowers workflow, prompting templates, and strict portability guardrails |
 | **[Changelog](CHANGELOG.md)** | Version history and release notes |
 
 ---
@@ -135,4 +135,4 @@ bash scripts/test.sh --filter TwitchStreamProviderTests
 ## Disclaimer & License
 
 - VRemindCore is an independent open-source library and is not affiliated with, endorsed by, or associated with YouTube, Google LLC, or Twitch Interactive, Inc.
-- Licensed under the **MIT License** — see [LICENSE](LICENSE).
+- Licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)** — see [LICENSE](LICENSE). Vibecoding is welcome using Open Weight or ethical non-Anthropic models (no Claude; see [dumpclaude.com](https://dumpclaude.com)).

@@ -6,37 +6,52 @@
 
 ## 1. The Agent Stack & Philosophy
 
-We use **Google Antigravity** paired with the **[Superpowers](https://github.com/obra/superpowers)** agentic workflow system (skills, subagents, and test-driven development gates):
+We use **Google Antigravity** paired with the **[Superpowers](https://github.com/obra/superpowers)** agentic workflow system (skills, subagents, and test-driven development gates).
+
+> [!IMPORTANT]
+> **AI Model Policy (No Claude / Anthropic):** Vibecoding and AI-assisted contributions are welcome on `VRemindCore` — preferably using **Open Weight models** (such as **Gemma 4** or **DeepSeek v4.1 Flash**) or ethical non-Anthropic models. This repository is licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)** in protest of Anthropic's treatment of users (see [dumpclaude.com](https://dumpclaude.com)); do not use Claude or any Anthropic products on this codebase.
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│                    Human Architect / Lead                   │
-│         (Sets vision, approves specs, guides review)        │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-            ┌──────────────────┴──────────────────┐
-            ▼                                     ▼
-┌───────────────────────────────┐   ┌───────────────────────────────┐
-│       Claude 5.5 / Opus       │   │  Gemini 4 Argon / Hydrogen   │
-│          Architecture         │   │    or Gemini 3.8 Flash (High) │
-├───────────────────────────────┤   ├───────────────────────────────┤
-│ • Architecture & System Spec  │   │ • Subagent Implementers       │
-│ • Superpowers Planning Mode   │   │ • Subagent Reviewers          │
-│ • Edge case discovery         │   │ • TDD Execution & Refactoring │
-│ • Behavioral design docs      │   │ • Fast verification runs      │
-└───────────────────────────────┘   └───────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                        Human Architect / Lead                        │
+│         (Sets vision, approves specs, guides review)                 │
+└──────────────────┬───────────────────────────────┬───────────────────┘
+                   │                               │
+                   ▼                               ▼
+┌─────────────────────────────────┐  ┌─────────────────────────────────┐
+│     Stage 0: Brainstorming      │  │   Stages 1–2: Spec & Planning   │
+│         (Gemini Neon)           │  │        (Gemini Carbon)          │
+├─────────────────────────────────┤  ├─────────────────────────────────┤
+│ • Brain-dump & explore ideas    │  │ • Architecture & System Spec    │
+│ • Trade-off & option sparring   │  │ • Superpowers Planning Mode     │
+│ • Converge on clean direction   │  │ • Edge case discovery           │
+│ • Behavioral framing            │  │ • Atomic implementation plans   │
+└──────────────────┬──────────────┘  └────────────────┬────────────────┘
+                   │                                  │
+                   └──────────────┬───────────────────┘
+                                  ▼
+               ┌──────────────────────────────────────┐
+               │ Stages 3–4: Execution & Verification │
+               │     Gemini Helium / Hydrogen         │
+               │     Gemma 4 / DeepSeek v4.1 Flash    │
+               ├──────────────────────────────────────┤
+               │ • Subagent Implementers & Reviewers  │
+               │ • Strict TDD (Red -> Green -> Refac) │
+               │ • Fast verification & refactoring    │
+               └──────────────────────────────────────┘
 ```
 
 ### Model Role Assignment
-- **Planning & Architecture (Claude 5.5 / Claude Opus):**
+- **Brainstorming (`Gemini Neon`):**
+  - **Strengths:** Fast, sharp ideation and trade-off exploration before locking down a formal spec.
+  - **Responsibilities:** Exploring requirements, comparing architectural options, and converging on a clean design direction.
+- **Planning & Architecture (`Gemini Carbon`):**
   - **Strengths:** High contextual rigor, structural reasoning, edge case detection, and specification design.
   - **Responsibilities:** Authoring the design spec (`specs/*.md`) and breaking down requirements into atomic, bite-sized tasks in an implementation plan (`plans/*.md`).
-- **Implementation & Verification (Gemini 4 Argon / Hydrogen / Gemini 3.8 Flash):**
-  - **Strengths:** High execution speed, deep code understanding, precise tool calling, fast subagent concurrency.
+- **Execution, Implementation & Verification (`Gemini Helium / Hydrogen`, `Gemma 4`, or `DeepSeek v4.1 Flash`):**
+  - **Strengths:** High execution speed, deep code understanding, precise tool calling, and strong enough coding reliability to handle end-to-end plan execution solely for coding.
   - **Responsibilities:** Acting as implementer and reviewer subagents under Superpowers (Subagent-Driven Development), executing Red-Green-Refactor cycles, and running verification tests.
-  - **Model Selection by Complexity:**
-    - **Gemini 4 Argon / Hydrogen (Deep / High-Complexity):** Complex protocol design, async concurrency pipelines (`withTaskGroup`, cancellation handling), parser engineering (`LivePageParser`), and cross-platform networking abstraction.
-    - **Gemini 3.8 Flash (High Thinking / Medium-Low Complexity):** Individual unit test authoring, fixture generation, model Codable serialization, handle normalization rules, and documentation updates.
+  - **Open Weight Preference:** **Gemma 4** and **DeepSeek v4.1 Flash** are first-class choices for contributors who prefer running or calling Open Weight models alongside **Gemini Helium / Hydrogen**.
 
 ---
 
@@ -45,8 +60,7 @@ We use **Google Antigravity** paired with the **[Superpowers](https://github.com
 Every major feature, refactor, or bugfix in `VRemindCore` follows this 5-stage lifecycle:
 
 ```text
-Brainstorm / Spec ──► Implementation Plan ──► Subagent-Driven Dev ──► Portability Gate ──► Release
- (Claude Opus)          (Claude Opus)            (Gemini Stack)         (scripts/test.sh)
+Brainstorm (Gemini Neon) ──► Spec & Plan (Gemini Carbon) ──► Subagent-Driven Dev (Helium/Hydrogen, Gemma 4, DeepSeek v4.1 Flash) ──► Portability Gate (scripts/test.sh) ──► Release
 ```
 
 ### Stage 1: Specification (`specs/*.md`)
